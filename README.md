@@ -1,97 +1,89 @@
-<!-- AUTO-GENERATED-CONTENT:START (STARTER) -->
-<p align="center">
-  <a href="https://www.gatsbyjs.org">
-    <img alt="Gatsby" src="https://www.gatsbyjs.org/monogram.svg" width="60" />
-  </a>
-</p>
-<h1 align="center">
-  Gatsby's hello-world starter
-</h1>
+# Week Scapade
 
-Kick off your project with this hello-world boilerplate. This starter ships with the main Gatsby configuration files you might need to get up and running blazing fast with the blazing fast app generator for React.
+**Short escapes for people with long weeks.** Week Scapade is an editorial travel site for weekend and long-weekend trips, planned around the annual leave you actually have. Every trip shows its length, how many working days off it needs and a day-by-day plan.
 
-_Have another more specific idea? You may want to check out our vibrant collection of [official and community-created starters](https://www.gatsbyjs.org/docs/gatsby-starters/)._
+- Live: https://theweekgetaway.netlify.app/
+- Author: John Diaz, [Citron Red](https://www.citronred.com/)
 
-## 🚀 Quick start
+> Originally built in 2020, rebuilt in 2026. The 2020 version was a Gatsby 2 + Contentful site with GSAP page transitions, still carrying the branding of the course starter it grew from. The 2026 rebuild keeps the idea (tours, a blog, a contact form and animated page changes) and replaces everything else.
 
-1.  **Create a Gatsby site.**
+## Stack
 
-    Use the Gatsby CLI to create a new site, specifying the hello-world starter.
+- [Astro 7](https://astro.build/), TypeScript (strict), static output
+- Content collections with Zod schemas: `trips` and `journal`, written in Markdown in `src/content/`
+- `astro:assets` for responsive WebP images with explicit sizes
+- Astro view transitions (`<ClientRouter />`): trip images morph from card to page header
+- Self-hosted variable fonts (Fraunces and Inter) through Fontsource
+- `@astrojs/sitemap`, Open Graph images generated at build time, JSON-LD (`TouristTrip`, `BlogPosting`)
+- Netlify hosting (`netlify.toml`), with redirects from the 2020 URLs
 
-    ```shell
-    # create a new Gatsby site using the hello-world starter
-    gatsby new my-hello-world-starter https://github.com/gatsbyjs/gatsby-starter-hello-world
-    ```
+## Features
 
-1.  **Start developing.**
+- **15 trips** with a destination, region, style, nights, leave days, guide price, best months, what's included and a day-by-day itinerary
+- **Trip filtering** by time away, style and region, plus sorting by price or length. This is progressive enhancement: without JavaScript every trip is still listed. Filter state is kept in the URL (`/trips/?length=weekend&style=coast`), so filtered views can be shared
+- **Trip pages** with a sticky facts panel, an itinerary, related trips and an enquiry link that preselects the trip on the contact form
+- **Journal** with short guides that link to the trips they mention
+- **Contact form** that posts to Formspree and works without JavaScript
+- **Accessibility:** semantic landmarks, skip link, visible focus styles, labelled form fields, descriptive alt text, AA colour contrast and live result counts for screen readers
+- **Motion:** view transitions and hover effects are switched off under `prefers-reduced-motion`
+- **Performance:** a single small script (the trip filter) beyond the router, lazy-loaded responsive images and no third-party requests at runtime
 
-    Navigate into your new site’s directory and start it up.
+## Getting started
 
-    ```shell
-    cd my-hello-world-starter/
-    gatsby develop
-    ```
+Requires Node 22+.
 
-1.  **Open the source code and start editing!**
+```bash
+npm install
+npm run dev       # http://localhost:4321
+npm run build     # astro check + static build into dist/
+npm run preview
+```
 
-    Your site is now running at `http://localhost:8000`!
+## Adding a trip
 
-    _Note: You'll also see a second link: _`http://localhost:8000/___graphql`_. This is a tool you can use to experiment with querying your data. Learn more about using this tool in the [Gatsby tutorial](https://www.gatsbyjs.org/tutorial/part-five/#introducing-graphiql)._
+Create `src/content/trips/<slug>.md`. The schema in `src/content.config.ts` validates every field at build time:
 
-    Open the `my-hello-world-starter` directory in your code editor of choice and edit `src/pages/index.js`. Save your changes and the browser will update in real time!
+```yaml
+---
+title: London After Dark
+destination: London
+country: United Kingdom
+region: Europe          # Europe | Asia | Americas | Africa | Oceania
+style: city             # city | coast | outdoors | culture | wildlife
+nights: 2
+leaveDays: 0
+priceFrom: 340
+bestMonths: October – March
+summary: One or two sentences, up to 180 characters.
+featured: true
+cover: ../../assets/trips/london.jpg
+coverAlt: Describe the photo.
+includes: [...]
+itinerary:
+  - day: Friday
+    title: South Bank at golden hour
+    body: ...
+---
+Intro paragraphs in Markdown.
+```
 
-## 🧐 What's inside?
+## Project structure
 
-A quick look at the top-level files and directories you'll see in a Gatsby project.
+```
+src/
+  assets/        source images (optimised at build time)
+  components/    Header, Footer, TripCard
+  content/       trips/ and journal/ Markdown
+  layouts/       Base layout with SEO and view transitions
+  lib/           formatting and sorting helpers
+  pages/         /, /trips, /trips/[slug], /journal, /journal/[slug], /contact, 404
+```
 
-    .
-    ├── node_modules
-    ├── src
-    ├── .gitignore
-    ├── .prettierrc
-    ├── gatsby-browser.js
-    ├── gatsby-config.js
-    ├── gatsby-node.js
-    ├── gatsby-ssr.js
-    ├── LICENSE
-    ├── package-lock.json
-    ├── package.json
-    └── README.md
+## Notes
 
-1.  **`/node_modules`**: This directory contains all of the modules of code that your project depends on (npm packages) are automatically installed.
+- Trips and prices are illustrative. This is a portfolio project, not a booking site.
+- The photographs come from the original 2020 project, which pulled them from Contentful. Contentful is no longer used, so the images now live in the repo.
 
-2.  **`/src`**: This directory will contain all of the code related to what you will see on the front-end of your site (what you see in the browser) such as your site header or a page template. `src` is a convention for “source code”.
+## License
 
-3.  **`.gitignore`**: This file tells git which files it should not track / not maintain a version history for.
-
-4.  **`.prettierrc`**: This is a configuration file for [Prettier](https://prettier.io/). Prettier is a tool to help keep the formatting of your code consistent.
-
-5.  **`gatsby-browser.js`**: This file is where Gatsby expects to find any usage of the [Gatsby browser APIs](https://www.gatsbyjs.org/docs/browser-apis/) (if any). These allow customization/extension of default Gatsby settings affecting the browser.
-
-6.  **`gatsby-config.js`**: This is the main configuration file for a Gatsby site. This is where you can specify information about your site (metadata) like the site title and description, which Gatsby plugins you’d like to include, etc. (Check out the [config docs](https://www.gatsbyjs.org/docs/gatsby-config/) for more detail).
-
-7.  **`gatsby-node.js`**: This file is where Gatsby expects to find any usage of the [Gatsby Node APIs](https://www.gatsbyjs.org/docs/node-apis/) (if any). These allow customization/extension of default Gatsby settings affecting pieces of the site build process.
-
-8.  **`gatsby-ssr.js`**: This file is where Gatsby expects to find any usage of the [Gatsby server-side rendering APIs](https://www.gatsbyjs.org/docs/ssr-apis/) (if any). These allow customization of default Gatsby settings affecting server-side rendering.
-
-9.  **`LICENSE`**: Gatsby is licensed under the MIT license.
-
-10. **`package-lock.json`** (See `package.json` below, first). This is an automatically generated file based on the exact versions of your npm dependencies that were installed for your project. **(You won’t change this file directly).**
-
-11. **`package.json`**: A manifest file for Node.js projects, which includes things like metadata (the project’s name, author, etc). This manifest is how npm knows which packages to install for your project.
-
-12. **`README.md`**: A text file containing useful reference information about your project.
-
-## 🎓 Learning Gatsby
-
-Looking for more guidance? Full documentation for Gatsby lives [on the website](https://www.gatsbyjs.org/). Here are some places to start:
-
-- **For most developers, we recommend starting with our [in-depth tutorial for creating a site with Gatsby](https://www.gatsbyjs.org/tutorial/).** It starts with zero assumptions about your level of ability and walks through every step of the process.
-
-- **To dive straight into code samples, head [to our documentation](https://www.gatsbyjs.org/docs/).** In particular, check out the _Guides_, _API Reference_, and _Advanced Tutorials_ sections in the sidebar.
-
-## 💫 Deploy
-
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/gatsbyjs/gatsby-starter-hello-world)
-
-<!-- AUTO-GENERATED-CONTENT:END -->
+MIT

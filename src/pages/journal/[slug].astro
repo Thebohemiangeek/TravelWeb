@@ -1,0 +1,143 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { getEntries, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import TripCard from '../../components/TripCard.astro';
+import { getJournal, formatDate } from '../../lib/trips';
+
+export const getStaticPaths = (async () => {
+  const posts = await getJournal();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  post: CollectionEntry<'journal'>;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const related = await getEntries(post.data.relatedTrips);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.published.toISOString(),
+  author: { '@type': 'Organization', name: 'Week Scapade' },
+};
+---
+
+<Base title={post.data.title} description={post.data.description} image={post.data.cover} type="article">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <article class="container article">
+    <header>
+      <nav aria-label="Breadcrumb" class="crumbs">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/journal/">Journal</a></li>
+        </ol>
+      </nav>
+      <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
+      <h1>{post.data.title}</h1>
+      <p class="lede">{post.data.description}</p>
+    </header>
+    <Image
+      src={post.data.cover}
+      alt={post.data.coverAlt}
+      widths={[640, 960, 1280]}
+      sizes="(min-width: 64rem) 60rem, 92vw"
+      loading="eager"
+      class="cover"
+      transition:name={`post-image-${post.id}`}
+    />
+    <div class="prose body">
+      <Content />
+    </div>
+  </article>
+
+  {
+    related.length > 0 && (
+      <section class="section related" aria-labelledby="related-title">
+        <div class="container">
+          <h2 id="related-title">Trips mentioned</h2>
+          <div class="grid">
+            {related.map((t) => (
+              <TripCard trip={t} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .article {
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+    max-width: 60rem;
+  }
+
+  .crumbs ol {
+    list-style: none;
+    display: flex;
+    gap: 0.35rem;
+    padding: 0;
+    margin: 0 0 1.25rem;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+
+  .crumbs li + li::before {
+    content: '/';
+    margin-right: 0.35rem;
+  }
+
+  time {
+    font-size: var(--step--1);
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  h1 {
+    font-size: var(--step-4);
+    margin-top: 0.5rem;
+    max-width: 18ch;
+  }
+
+  .lede {
+    max-width: 46ch;
+  }
+
+  .cover {
+    width: 100%;
+    border-radius: var(--radius);
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    margin-block: 2rem 2.5rem;
+  }
+
+  .body {
+    font-size: var(--step-1);
+    line-height: 1.6;
+    margin-inline: auto;
+  }
+
+  .related {
+    background: var(--paper-2);
+  }
+
+  .related h2 {
+    font-size: var(--step-3);
+    margin-bottom: 1.75rem;
+  }
+
+  .grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+</style>

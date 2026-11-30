@@ -1,0 +1,114 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { getJournal, formatDate } from '../../lib/trips';
+
+const posts = await getJournal();
+---
+
+<Base title="Journal" description="Notes from Week Scapade on spending annual leave well, packing light and getting more from short trips.">
+  <section class="container page-head">
+    <p class="eyebrow">Journal</p>
+    <h1>Notes on travelling light.</h1>
+    <p class="lede">Practical thinking on short trips: when to go, what to take, and how to make a few days feel like more.</p>
+  </section>
+
+  <section class="container" aria-label="Journal entries">
+    <ol class="posts" role="list">
+      {
+        posts.map((post, i) => (
+          <li>
+            <article class="post">
+              <div class="media">
+                <Image
+                  src={post.data.cover}
+                  alt={post.data.coverAlt}
+                  widths={[480, 720, 960]}
+                  sizes="(min-width: 60rem) 30rem, 92vw"
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  transition:name={`post-image-${post.id}`}
+                />
+              </div>
+              <div>
+                <time datetime={post.data.published.toISOString()}>{formatDate(post.data.published)}</time>
+                <h2>
+                  <a href={`/journal/${post.id}/`}>{post.data.title}</a>
+                </h2>
+                <p>{post.data.description}</p>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .page-head {
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem) 2rem;
+  }
+
+  .page-head h1 {
+    font-size: var(--step-4);
+    max-width: 16ch;
+  }
+
+  .posts {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 3rem;
+  }
+
+  .post {
+    position: relative;
+    display: grid;
+    gap: 1.25rem 3rem;
+    padding-block: 2rem;
+    border-top: 1px solid var(--line);
+    align-items: center;
+  }
+
+  @media (min-width: 48rem) {
+    .post {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+  }
+
+  .media :global(img) {
+    border-radius: var(--radius);
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    width: 100%;
+  }
+
+  time {
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+
+  h2 {
+    font-size: var(--step-3);
+    margin-top: 0.4rem;
+  }
+
+  h2 a {
+    text-decoration: none;
+  }
+
+  h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .post:hover h2 a {
+    color: var(--accent);
+  }
+
+  .post p {
+    color: var(--muted);
+    font-size: var(--step-1);
+    max-width: 40ch;
+  }
+</style>
