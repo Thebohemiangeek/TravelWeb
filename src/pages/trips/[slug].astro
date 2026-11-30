@@ -1,0 +1,380 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import TripCard from '../../components/TripCard.astro';
+import { getTrips, formatPrice, leaveLabel, type Trip } from '../../lib/trips';
+
+export const getStaticPaths = (async () => {
+  const trips = await getTrips();
+  return trips.map((trip) => {
+    // Related: same style first, then same region, never itself.
+    const related = trips
+      .filter((t) => t.id !== trip.id)
+      .map((t) => ({ t, score: (t.data.style === trip.data.style ? 2 : 0) + (t.data.region === trip.data.region ? 1 : 0) }))
+      .sort((a, b) => b.score - a.score || a.t.data.order - b.t.data.order)
+      .slice(0, 3)
+      .map(({ t }) => t);
+    return { params: { slug: trip.id }, props: { trip, related } };
+  });
+}) satisfies GetStaticPaths;
+
+interface Props {
+  trip: Trip;
+  related: Trip[];
+}
+
+const { trip, related } = Astro.props;
+const { data } = trip;
+const { Content } = await render(trip);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TouristTrip',
+  name: data.title,
+  description: data.summary,
+  touristType: data.style,
+  itinerary: {
+    '@type': 'ItemList',
+    itemListElement: data.itinerary.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${d.day}: ${d.title}` })),
+  },
+  offers: { '@type': 'Offer', price: data.priceFrom, priceCurrency: 'GBP' },
+};
+---
+
+<Base title={data.title} description={data.summary} image={data.cover}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <article>
+    <header class="trip-hero">
+      <Image
+        src={data.cover}
+        alt={data.coverAlt}
+        widths={[640, 960, 1280]}
+        sizes="100vw"
+        loading="eager"
+        fetchpriority="high"
+        class="trip-hero-img"
+        transition:name={`trip-image-${trip.id}`}
+      />
+      <div class="container trip-hero-inner">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <ol>
+            <li><a href="/">Home</a></li>
+            <li><a href="/trips/">Trips</a></li>
+            <li aria-current="page">{data.title}</li>
+          </ol>
+        </nav>
+        <p class="eyebrow light">{data.destination}, {data.country}</p>
+        <h1>{data.title}</h1>
+        <p class="trip-summary">{data.summary}</p>
+      </div>
+    </header>
+
+    <div class="container trip-layout">
+      <div class="trip-main">
+        <div class="prose intro">
+          <Content />
+        </div>
+
+        <section aria-labelledby="itinerary-title">
+          <h2 id="itinerary-title">Day by day</h2>
+          <ol class="itinerary">
+            {
+              data.itinerary.map((d) => (
+                <li>
+                  <p class="day">{d.day}</p>
+                  <div>
+                    <h3>{d.title}</h3>
+                    <p>{d.body}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </section>
+
+        {
+          data.gallery.length > 0 && (
+            <section aria-labelledby="gallery-title" class="gallery">
+              <h2 id="gallery-title">More from the trip</h2>
+              {data.gallery.map((g) => (
+                <figure>
+                  <Image src={g.src} alt={g.alt} widths={[480, 800, 1200]} sizes="(min-width: 60rem) 44rem, 92vw" />
+                </figure>
+              ))}
+            </section>
+          )
+        }
+      </div>
+
+      <aside class="trip-aside" aria-labelledby="facts-title">
+        <div class="facts-card">
+          <h2 id="facts-title" class="visually-hidden">Trip facts</h2>
+          <p class="price"><span>From</span> {formatPrice(data.priceFrom)} <span>per person</span></p>
+          <dl>
+            <div><dt>Length</dt><dd>{data.nights} nights</dd></div>
+            <div><dt>Annual leave</dt><dd>{leaveLabel(data.leaveDays)}</dd></div>
+            <div><dt>Best time</dt><dd>{data.bestMonths}</dd></div>
+            <div><dt>Style</dt><dd class="cap">{data.style}</dd></div>
+            <div><dt>Region</dt><dd>{data.region}</dd></div>
+          </dl>
+          <h3>What's included</h3>
+          <ul class="includes">
+            {data.includes.map((item) => <li>{item}</li>)}
+          </ul>
+          <a class="btn enquire" href={`/contact/?trip=${trip.id}`}>Enquire about this trip</a>
+        </div>
+      </aside>
+    </div>
+  </article>
+
+  <section class="section related" aria-labelledby="related-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="related-title">You might also like</h2>
+        <a class="btn btn--ghost" href="/trips/">All trips</a>
+      </div>
+      <div class="grid">
+        {related.map((t) => <TripCard trip={t} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .trip-hero {
+    position: relative;
+    isolation: isolate;
+    min-height: min(78vh, 42rem);
+    display: grid;
+    align-items: end;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .trip-hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+
+  .trip-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgb(20 18 14 / 0.25) 0%, rgb(20 18 14 / 0.2) 35%, rgb(20 18 14 / 0.85) 100%);
+  }
+
+  .trip-hero-inner {
+    padding-block: 5rem clamp(2rem, 1.5rem + 3vw, 4rem);
+  }
+
+  .trip-hero h1 {
+    font-size: var(--step-4);
+    max-width: 16ch;
+    font-weight: 500;
+  }
+
+  .trip-summary {
+    font-size: var(--step-1);
+    max-width: 40ch;
+    color: #f3eee6;
+    margin: 0;
+  }
+
+  .light {
+    color: #ffd9c9;
+  }
+
+  .crumbs ol {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    font-size: var(--step--1);
+    color: #f3eee6;
+  }
+
+  .crumbs li + li::before {
+    content: '/';
+    margin-right: 0.35rem;
+    opacity: 0.7;
+  }
+
+  .crumbs a {
+    color: #fff;
+  }
+
+  .crumbs a:hover {
+    color: #ffd9c9;
+  }
+
+  .trip-layout {
+    display: grid;
+    gap: 2.5rem 4rem;
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+  }
+
+  @media (min-width: 60rem) {
+    .trip-layout {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      align-items: start;
+    }
+
+    .trip-aside {
+      position: sticky;
+      top: 1.5rem;
+    }
+  }
+
+  .intro {
+    font-size: var(--step-1);
+    line-height: 1.55;
+    margin-bottom: 2.5rem;
+  }
+
+  .trip-main h2 {
+    font-size: var(--step-3);
+  }
+
+  .itinerary {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+  }
+
+  .itinerary li {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .itinerary .day {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0.3rem 0 0;
+  }
+
+  .itinerary h3 {
+    font-size: var(--step-1);
+    margin-bottom: 0.3rem;
+  }
+
+  .itinerary p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  @media (max-width: 30rem) {
+    .itinerary li {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+  }
+
+  .gallery {
+    margin-top: 3rem;
+  }
+
+  .gallery figure {
+    margin: 1.5rem 0 0;
+  }
+
+  .gallery :global(img) {
+    border-radius: var(--radius);
+    width: 100%;
+  }
+
+  .facts-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+
+  .price {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    line-height: 1;
+    margin-bottom: 1.25rem;
+  }
+
+  .price span {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+
+  dl {
+    margin: 0 0 1.5rem;
+  }
+
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .cap {
+    text-transform: capitalize;
+  }
+
+  .facts-card h3 {
+    font-size: var(--step-1);
+  }
+
+  .includes {
+    padding-left: 1.1em;
+    margin: 0 0 1.5rem;
+    font-size: 0.95rem;
+  }
+
+  .includes li + li {
+    margin-top: 0.4em;
+  }
+
+  .enquire {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .related {
+    background: var(--paper-2);
+  }
+
+  .related h2 {
+    font-size: var(--step-3);
+  }
+
+  .grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+</style>

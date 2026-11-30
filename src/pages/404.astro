@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" description="This page has wandered off.">
+  <section class="container lost">
+    <p class="eyebrow">Error 404</p>
+    <h1>This road doesn't go anywhere.</h1>
+    <p class="lede">The page you were looking for has moved or never existed. The trips are still where you left them.</p>
+    <div class="actions">
+      <a class="btn" href="/trips/">Browse trips</a>
+      <a class="btn btn--ghost" href="/">Back to home</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost {
+    padding-block: clamp(4rem, 3rem + 6vw, 9rem);
+  }
+
+  h1 {
+    font-size: var(--step-4);
+    max-width: 14ch;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+</style>

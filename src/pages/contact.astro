@@ -1,0 +1,157 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { getTrips } from '../lib/trips';
+import postcards from '../assets/site/postcards.jpg';
+
+const trips = await getTrips();
+---
+
+<Base title="Plan a trip" description="Tell Week Scapade when you can get away and what you are in the mood for, and we will suggest an escape that fits.">
+  <section class="container contact">
+    <div class="intro">
+      <p class="eyebrow">Plan a trip</p>
+      <h1>Tell us when you can get away.</h1>
+      <p class="lede">
+        Share your dates and the kind of escape you have in mind. We reply within two working days with a suggestion
+        that fits your leave.
+      </p>
+      <Image
+        src={postcards}
+        alt="A bundle of old airmail letters tied with string, resting on vintage postcards."
+        widths={[480, 720]}
+        sizes="(min-width: 60rem) 28rem, 92vw"
+        class="postcards"
+      />
+    </div>
+
+    <form class="form" action="https://formspree.io/f/mbjdqbvb" method="POST">
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" required />
+      </div>
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required />
+      </div>
+      <div class="field">
+        <label for="trip">Trip you are interested in</label>
+        <select id="trip" name="trip">
+          <option value="">Not sure yet, surprise me</option>
+          {trips.map((t) => <option value={t.id}>{t.data.title}</option>)}
+        </select>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="when">When could you go?</label>
+          <input id="when" name="when" type="month" />
+        </div>
+        <div class="field">
+          <label for="travellers">Travellers</label>
+          <input id="travellers" name="travellers" type="number" min="1" max="12" value="2" inputmode="numeric" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="message">Anything else?</label>
+        <textarea id="message" name="message" rows="5" aria-describedby="message-hint"></textarea>
+        <p class="hint" id="message-hint">Travel style, budget, the number of leave days you have. Anything helps.</p>
+      </div>
+      <input type="hidden" name="_subject" value="New Week Scapade enquiry" />
+      <button class="btn" type="submit">Send enquiry</button>
+    </form>
+  </section>
+</Base>
+
+<script>
+  // Preselect a trip when arriving from a trip page (/contact/?trip=slug).
+  document.addEventListener('astro:page-load', () => {
+    const select = document.querySelector<HTMLSelectElement>('#trip');
+    const slug = new URLSearchParams(location.search).get('trip');
+    if (select && slug && [...select.options].some((o) => o.value === slug)) select.value = slug;
+  });
+</script>
+
+<style>
+  .contact {
+    display: grid;
+    gap: 2.5rem 5rem;
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem) clamp(3rem, 2rem + 4vw, 6rem);
+  }
+
+  @media (min-width: 60rem) {
+    .contact {
+      grid-template-columns: 1fr 1.1fr;
+    }
+  }
+
+  h1 {
+    font-size: var(--step-4);
+    max-width: 14ch;
+  }
+
+  .postcards {
+    margin-top: 2rem;
+    border-radius: var(--radius);
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .form {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: clamp(1.25rem, 1rem + 2vw, 2.25rem);
+  }
+
+  .row {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 30rem) {
+    .row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  label {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid #a99f8c;
+    border-radius: var(--radius);
+    padding: 0.7em 0.8em;
+    width: 100%;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .hint {
+    font-size: var(--step--1);
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .form .btn {
+    justify-self: start;
+  }
+</style>
